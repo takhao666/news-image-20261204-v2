@@ -176,7 +176,7 @@ def art_climate(draw, x0, y0, x1, y1):
                    (sx + 36 * math.cos(ang), sy + 36 * math.sin(ang))],
                   fill=(255, 176, 32), width=4)
     # globe
-    gx, gy, gr = x0 + 210, y0 + 56, 40
+    gx, gy, gr = x0 + 192, y0 + 58, 36
     draw.ellipse([gx - gr, gy - gr, gx + gr, gy + gr], fill=(52, 120, 200))
     draw.ellipse([gx - 26, gy - 22, gx + 2, gy + 2], fill=(86, 170, 90))
     draw.ellipse([gx + 4, gy + 6, gx + 30, gy + 30], fill=(86, 170, 90))
@@ -268,11 +268,11 @@ def art_sudan(draw, x0, y0, x1, y1):
     draw.ellipse([mx - 9, my - 9, mx + 9, my + 9], fill=(176, 30, 30))
     draw.ellipse([mx - 3, my - 3, mx + 3, my + 3], fill=(255, 255, 255))
     # dashed withdrawal arrow pointing away
-    for i in range(5):
-        ax = x0 + 240 + i * 12
+    for i in range(4):
+        ax = x0 + 238 + i * 12
         draw.line([(ax, y0 + 76), (ax + 7, y0 + 76)], fill=(90, 80, 70),
                   width=3)
-    draw.polygon([(x0 + 302, y0 + 70), (x0 + 302, y0 + 82), (x0 + 312, y0 + 76)],
+    draw.polygon([(x0 + 288, y0 + 70), (x0 + 288, y0 + 82), (x0 + 298, y0 + 76)],
                  fill=(90, 80, 70))
     draw.text((x0 + 10, y1 - 20), "SUDAN", font=font(SANS_B, 14),
               fill=(120, 84, 50))
