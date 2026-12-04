@@ -3,7 +3,10 @@
 
 All artwork is drawn with Pillow shapes/gradients/text -- no photos,
 no network images. Stories verified against live news reporting of
-3 December 2026 (BBC, AFP, Reuters, Copernicus, AP via wire roundups).
+3 December 2026 (AFP, Al Jazeera, AP, BBC, Copernicus, Reuters,
+Deutsche Welle): the lead adds Thursday's follow-up missile strike
+on a Kyiv shopping centre, and the Nvidia item carries Huang's
+Thursday Senate admission that chips are being smuggled to China.
 Run: python3 build_page.py  ->  writes entry.png next to this file.
 """
 
@@ -65,17 +68,27 @@ def vgrad(draw, box, top, bottom):
         draw.line([(x0, y0 + i), (x1, y0 + i)], fill=c)
 
 
-def burst(draw, cx, cy, r, color1, color2):
-    """Starburst explosion: alternating long/short spikes."""
+def flame(draw, cx, cy, r):
+    """Layered fireball: jagged orange flame, yellow heart, bright core.
+
+    Unlike a regular starburst, the spikes use uneven lengths so the
+    shape reads as fire, not a sun.
+    """
     import math
-    pts = []
-    for i in range(24):
-        ang = i * math.pi / 12
-        rr = r if i % 2 == 0 else r * 0.45
-        pts.append((cx + rr * math.cos(ang), cy + rr * math.sin(ang)))
-    draw.polygon(pts, fill=color1)
-    draw.ellipse([cx - r * 0.45, cy - r * 0.45, cx + r * 0.45, cy + r * 0.45],
-                 fill=color2)
+    # uneven spike lengths, fixed so two runs draw identically
+    lens = [1.00, 0.62, 0.88, 0.55, 0.97, 0.66, 0.82, 0.50,
+            0.94, 0.60, 0.86, 0.58, 0.99, 0.64, 0.84, 0.52]
+    for scale, color in ((1.00, (255, 110, 20)),
+                         (0.62, (255, 170, 40)),
+                         (0.34, (255, 222, 110))):
+        pts = []
+        for i, ln in enumerate(lens):
+            ang = i * math.pi / 8 - math.pi / 2
+            rr = r * scale * ln
+            pts.append((cx + rr * math.cos(ang), cy + rr * math.sin(ang)))
+        draw.polygon(pts, fill=color)
+    draw.ellipse([cx - r * 0.16, cy - r * 0.16, cx + r * 0.16, cy + r * 0.16],
+                 fill=(255, 244, 190))
 
 
 # ---------------------------------------------------------------- lead art
@@ -93,16 +106,16 @@ def art_kyiv(draw, x0, y0, x1, y1):
             for wx in (bx + 10, bx + bw - 18):
                 if (wx + wy) % 3 == 0:
                     draw.rectangle([wx, wy, wx + 5, wy + 7], fill=(255, 214, 120))
-    # explosion over the skyline
-    burst(draw, x0 + 330, y0 + 130, 62, (255, 170, 40), (255, 230, 120))
-    burst(draw, x0 + 120, y0 + 90, 34, (255, 140, 30), (255, 210, 110))
-    # smoke
-    for sx, sy, sr in [(300, 70, 26), (340, 55, 32), (380, 72, 22),
-                       (105, 45, 18), (140, 32, 22)]:
+    # fireballs over the skyline (jagged flames, not suns)
+    flame(draw, x0 + 350, y0 + 150, 58)
+    flame(draw, x0 + 88, y0 + 118, 30)
+    # smoke plume rising from the main fireball
+    for sx, sy, sr in [(318, 64, 22), (352, 46, 28), (388, 66, 20),
+                       (72, 52, 16), (104, 36, 20)]:
         draw.ellipse([x0 + sx - sr, y0 + sy - sr, x0 + sx + sr, y0 + sy + sr],
                      fill=(70, 68, 72))
-    # German flag on a pole above a building
-    px, py = x0 + 210, base - 118
+    # German flag on a pole planted on a rooftop (building 2, top = base-110)
+    px, py = x0 + 130, base - 110
     draw.line([(px, py), (px, py - 62)], fill=(20, 20, 20), width=4)
     draw.rectangle([px, py - 62, px + 58, py - 47], fill=(0, 0, 0))
     draw.rectangle([px, py - 47, px + 58, py - 32], fill=(221, 0, 0))
@@ -285,8 +298,8 @@ STORIES = [
      "cooperation.",
      art_flags),
     ("TECHNOLOGY", "Nvidia chief grilled over China chips",
-     "Huang faces Congress; his top lawyer's testimony is said to "
-     "contradict his own.",
+     "Huang tells senators computers with Nvidia chips are being "
+     "smuggled to China.",
      art_chip),
     ("CLIMATE", "November breaks the 2°C warming mark",
      "Global temperatures averaged 2.05°C above pre-industrial levels, "
@@ -331,9 +344,9 @@ def build():
                      font(SERIF_B, 40), 484, INK, leading=46)
     y = draw_wrapped(d, tx, y + 10,
                      "Strikes hit Kyiv, damaging the German embassy; 10 of "
-                     "the dead were in the Kyiv area. NATO allies are split "
-                     "over shooting down Russian missiles, as the US warns "
-                     "the war could spread.",
+                     "the dead were in the Kyiv area. A day later a missile "
+                     "hit a Kyiv shopping centre, killing at least four, as "
+                     "Germany summoned Russia's ambassador.",
                      font(SANS, 20), 484, (40, 40, 40), leading=26)
     d.text((tx, 456), "Sources: BBC, AFP, Reuters",
            font=font(SANS, 15), fill=LIGHT_GREY)
@@ -353,17 +366,17 @@ def build():
         draw_wrapped(d, cx, yy + 2, summ, font(SANS, 16), cell_w,
                      (40, 40, 40), leading=19)
 
-    # ---- also today strip
-    sy = 944
+    # ---- also today strip (kept clear of the bottom frame)
+    sy = 938
     d.line([(24, sy), (W - 24, sy)], fill=RULE, width=2)
     d.text((24, sy + 10), "ALSO TODAY", font=font(SANS_B, 19), fill=RED)
     draw_wrapped(d, 24, sy + 34,
                  "Ford recalls 704,000 vehicles in the US over a "
                  "carbon-monoxide leak  ·  US Supreme Court split on "
-                 "assault-weapons bans  ·  Estonia shuts its Russia border "
-                 "crossings  ·  Australia beat England by 33 runs in the "
+                 "assault-weapons bans  ·  Ukraine fires hundreds of drones "
+                 "into Russia  ·  Australia beat England by 33 runs in the "
                  "T20",
-                 font(SANS, 17), 976, (40, 40, 40), leading=21)
+                 font(SANS, 16), 976, (40, 40, 40), leading=20)
 
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
     img.save(out, "PNG", optimize=True)

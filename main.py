@@ -6,10 +6,16 @@ $MAKEFUN_OUTPUT_DIR/entry.png after validating that it is a whole PNG
 within the competition limits: at most 1 MiB, at most 1024x1024 px,
 every chunk checksummed and the file ending exactly at IEND.
 
+The page is a fixed 1024x1024 front page, so validation also pins the
+exact dimensions and the 8-bit RGB colour type Pillow writes: a file
+that merely happens to be a valid PNG of some other size or format is
+rejected instead of being silently shipped.
+
 Standard library only. No network, no clock, no randomness: two runs
 write byte-identical output.
 """
 
+import argparse
 import hashlib
 import os
 import struct
@@ -18,6 +24,11 @@ import zlib
 
 MAX_BYTES = 1048576
 MAX_DIM = 1024
+# The competition entry is one fixed-format front page.
+EXPECTED_WIDTH = 1024
+EXPECTED_HEIGHT = 1024
+EXPECTED_BIT_DEPTH = 8
+EXPECTED_COLOR_TYPES = (2, 6)  # RGB, RGBA
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
@@ -40,6 +51,7 @@ def validate_png(data):
     pos = 8
     width = height = None
     saw_iend = False
+    first_chunk = True
     while True:
         if pos + 8 > len(data):
             raise ValueError("truncated chunk header")
@@ -54,6 +66,10 @@ def validate_png(data):
         if stored_crc != (actual_crc & 0xFFFFFFFF):
             raise ValueError("bad CRC in %s chunk"
                              % ctype.decode("latin-1"))
+        if first_chunk and ctype != b"IHDR":
+            raise ValueError("first chunk is %s, not IHDR"
+                             % ctype.decode("latin-1"))
+        first_chunk = False
         if ctype == b"IHDR":
             if length != 13:
                 raise ValueError("bad IHDR length")
@@ -63,6 +79,18 @@ def validate_png(data):
                                  "limit" % (width, height))
             if width == 0 or height == 0:
                 raise ValueError("image has a zero dimension")
+            if (width, height) != (EXPECTED_WIDTH, EXPECTED_HEIGHT):
+                raise ValueError("image is %dx%d, expected %dx%d front page"
+                                 % (width, height,
+                                    EXPECTED_WIDTH, EXPECTED_HEIGHT))
+            bit_depth = chunk_data[8]
+            color_type = chunk_data[9]
+            if bit_depth != EXPECTED_BIT_DEPTH:
+                raise ValueError("bit depth is %d, expected %d"
+                                 % (bit_depth, EXPECTED_BIT_DEPTH))
+            if color_type not in EXPECTED_COLOR_TYPES:
+                raise ValueError("color type is %d, expected RGB/RGBA"
+                                 % color_type)
         if ctype == b"IEND":
             if length != 0:
                 raise ValueError("IEND chunk carries data")
@@ -78,7 +106,14 @@ def validate_png(data):
     return width, height
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Validate entry.png and copy it to the output directory.")
+    parser.add_argument(
+        "--output", metavar="DIR",
+        help="output directory (overrides MAKEFUN_OUTPUT_DIR)")
+    args = parser.parse_args(argv)
+
     here = os.path.dirname(os.path.abspath(__file__))
     source = os.path.join(here, "entry.png")
     try:
@@ -92,7 +127,7 @@ def main():
     except ValueError as exc:
         fail("entry.png failed validation: %s" % exc)
 
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    out_dir = args.output or os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     out_path = os.path.join(out_dir, "entry.png")
     parent = os.path.dirname(out_path)
     if parent:
